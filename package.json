@@ -4,6 +4,9 @@
   "description": "MCP server for the UQPAY API",
   "type": "module",
   "main": "dist/index.js",
+  "exports": {
+    ".": "./dist/index.js"
+  },
   "bin": {
     "uqpay-mcp": "dist/index.js"
   },

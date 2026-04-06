@@ -74,23 +74,28 @@ async function main(): Promise<void> {
     const sessions = new Map<string, SSEServerTransport>()
 
     const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-      if (req.method === 'GET' && req.url === '/sse') {
-        const sseTransport = new SSEServerTransport('/messages', res)
-        sessions.set(sseTransport.sessionId, sseTransport)
-        sseTransport.onclose = () => sessions.delete(sseTransport.sessionId)
-        const mcpServer = createMcpServer(uqpayClient, env)
-        await mcpServer.connect(sseTransport)
-      } else if (req.method === 'POST' && req.url?.startsWith('/messages')) {
-        const sessionId =
-          new URL(req.url, 'http://localhost').searchParams.get('sessionId') ?? ''
-        const sseTransport = sessions.get(sessionId)
-        if (!sseTransport) {
-          res.writeHead(404).end('Session not found')
-          return
+      try {
+        if (req.method === 'GET' && req.url === '/sse') {
+          const sseTransport = new SSEServerTransport('/messages', res)
+          sessions.set(sseTransport.sessionId, sseTransport)
+          sseTransport.onclose = () => sessions.delete(sseTransport.sessionId)
+          const mcpServer = createMcpServer(uqpayClient, env)
+          await mcpServer.connect(sseTransport)
+        } else if (req.method === 'POST' && req.url?.startsWith('/messages')) {
+          const sessionId =
+            new URL(req.url, 'http://localhost').searchParams.get('sessionId') ?? ''
+          const sseTransport = sessions.get(sessionId)
+          if (!sseTransport) {
+            res.writeHead(404).end('Session not found')
+            return
+          }
+          await sseTransport.handlePostMessage(req, res)
+        } else {
+          res.writeHead(404).end('Not found')
         }
-        await sseTransport.handlePostMessage(req, res)
-      } else {
-        res.writeHead(404).end('Not found')
+      } catch (err) {
+        console.error('SSE request error:', err)
+        if (!res.headersSent) res.writeHead(500).end('Internal server error')
       }
     })
 
@@ -99,16 +104,24 @@ async function main(): Promise<void> {
     })
   } else if (transport === 'http') {
     const httpServer = createServer(async (req: IncomingMessage, res: ServerResponse) => {
-      if (req.url === '/mcp') {
-        // Stateless mode requires a fresh transport + server per request
-        const httpTransport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: undefined,
-        })
-        const mcpServer = createMcpServer(uqpayClient, env)
-        await mcpServer.connect(httpTransport)
-        await httpTransport.handleRequest(req, res)
-      } else {
-        res.writeHead(404).end('Not found')
+      try {
+        if (req.url === '/mcp') {
+          // Stateless mode (sessionIdGenerator: undefined) means no session is maintained between
+          // requests. Each HTTP call is a self-contained MCP interaction, so a fresh McpServer and
+          // transport are created per request. This is heavier than SSE but requires no server-side
+          // session state, making it suitable for serverless or load-balanced deployments.
+          const httpTransport = new StreamableHTTPServerTransport({
+            sessionIdGenerator: undefined,
+          })
+          const mcpServer = createMcpServer(uqpayClient, env)
+          await mcpServer.connect(httpTransport)
+          await httpTransport.handleRequest(req, res)
+        } else {
+          res.writeHead(404).end('Not found')
+        }
+      } catch (err) {
+        console.error('HTTP request error:', err)
+        if (!res.headersSent) res.writeHead(500).end('Internal server error')
       }
     })
 

@@ -334,7 +334,7 @@ export function registerIssuingTools(server: McpServer, client: UQPayClient): vo
       inputSchema: {
         card_id: z.string().describe('Card ID to activate'),
         activation_code: z.string().describe('Activation code printed on the card carrier'),
-        pin: z.string().describe('PIN to set for the card'),
+        pin: z.string().describe('PIN to set for the card (transmitted as plaintext through the MCP channel)'),
         no_pin_payment_amount: z.number().optional().describe('Maximum amount allowed for no-PIN contactless payments'),
         on_behalf_of: onBehalfOf,
       },

@@ -102,13 +102,15 @@ Add to `.vscode/mcp.json` in your workspace:
 
 **Streamable HTTP** — stateless mode, one request per call. POST to `http://localhost:18080/mcp`.
 
+> **Security note:** The SSE and HTTP transports have no built-in authentication. Any process that can reach the bound port can invoke all tools, including destructive operations, using your credentials. Only use these transports on trusted networks or behind an authenticated reverse proxy. The `stdio` transport (default) does not expose a network port and is not affected.
+
 ## Available Tools
 
 | Domain | Count | Capabilities |
 |--------|-------|-------------|
 | `banking_*` | 26 | Virtual accounts, balances, transfers, conversions, beneficiaries, payouts, exchange rates |
 | `issuing_*` | 26 | Card programs, cardholders, cards, transfers, reports, secure iframe |
-| `payment_*` | 22 | Payment intents, refunds, payouts, customers, bank accounts, settlements |
+| `payment_*` | 22 | Payment intents, attempts, refunds, payouts, balances, bank accounts, settlements |
 | `connect_*` | 5 | Account creation and KYC document management |
 | `supporting_*` | 2 | File upload and download |
 | `simulator_*` | 3 | Sandbox-only: simulate card authorizations and deposits |

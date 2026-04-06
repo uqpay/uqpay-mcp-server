@@ -11,7 +11,7 @@ export function registerConnectTools(server: McpServer, client: UQPayClient): vo
   server.registerTool(
     'connect_account_create',
     {
-      description: 'Create a new Banking account (legacy endpoint).',
+      description: 'Create a new Banking account. This is the legacy single-account creation endpoint; prefer connect_account_create_sub for sub-account creation.',
       inputSchema: {
         entity_type: z.enum(['INDIVIDUAL', 'COMPANY']).describe('Entity type'),
         name: z.string().describe('Account display name'),
