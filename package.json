@@ -24,7 +24,7 @@
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.10.2",
-    "@uqpay/sdk": "^0.0.1",
+    "@uqpay/sdk": "^0.2.0",
     "zod": "^3.24.2"
   },
   "devDependencies": {
